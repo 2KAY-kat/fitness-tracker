@@ -4,7 +4,7 @@ This guide covers the initial mobile/API skeleton on the `rewrite/weightless-2.0
 
 ## Requirements
 
-- Node.js LTS and npm (or pnpm)
+- Node.js 22.13 or newer and npm (or pnpm)
 - Go 1.24 or newer
 - Docker Engine with Docker Compose
 - Android Studio and Android SDK for emulator/device builds
@@ -70,6 +70,8 @@ Do not run destructive migration commands against shared or production databases
 cd apps/mobile
 cp .env.example .env
 npm install
+npx expo install --fix
+npx expo-doctor
 npx expo start
 ```
 
@@ -84,6 +86,7 @@ Native background location and sensor work must be tested in a development build
 Implemented:
 
 - Expo Router entry point and starter screen.
+- SDK 57 dependency baseline with Expo's compatibility check in the setup workflow.
 - SQLite database initialization on app startup.
 - Go HTTP server with graceful shutdown.
 - `GET /health` endpoint with PostgreSQL connectivity reporting.
