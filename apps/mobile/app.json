@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "WeightLess",
+    "slug": "weightless",
+    "scheme": "weightless",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "android": {
+      "package": "com.dambwedesigns.weightless",
+      "permissions": []
+    },
+    "plugins": [
+      "expo-router",
+      ["expo-sqlite", { "enableFTS": false }]
+    ]
+  }
+}
