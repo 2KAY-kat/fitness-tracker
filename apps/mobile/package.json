@@ -12,8 +12,8 @@
     "@expo/vector-icons": "^15.0.0",
     "expo": "~57.0.17",
     "expo-router": "~57.0.32",
-    "expo-sqlite": "~57.0.1",
-    "expo-secure-store": "~57.0.1",
+    "expo-sqlite": "~57.0.7",
+    "expo-secure-store": "~57.0.4",
     "expo-status-bar": "~57.0.1",
     "react": "19.2.3",
     "react-native": "0.86.3",
@@ -23,5 +23,8 @@
   "devDependencies": {
     "@types/react": "~19.2.2",
     "typescript": "~6.0.3"
+  },
+  "engines": {
+    "node": ">=22.13.0"
   }
 }
