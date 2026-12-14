@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5/pgxpool
 )
 
 type healthResponse struct {
@@ -19,21 +19,23 @@ func NewRouter(db *pgxpool.Pool) http.Handler {
 	r := chi.NewRouter()
 	r.Get("/health", func(w http.ResponseWriter, req *http.Request) {
 		databaseStatus := "not_configured"
-		statusCode := http.StatusOK
+		status := "degraded"
+		statusCode := http.StatusServiceUnavailable
 
 		if db != nil {
 			if err := db.Ping(req.Context()); err != nil {
 				databaseStatus = "unavailable"
-				statusCode = http.StatusServiceUnavailable
 			} else {
 				databaseStatus = "connected"
+				status = "ok"
+				statusCode = http.StatusOK
 			}
 		}
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(statusCode)
 		_ = json.NewEncoder(w).Encode(healthResponse{
-			Status:   map[bool]string{true: "ok", false: "degraded"}[statusCode == http.StatusOK],
+			Status:   status,
 			Database: databaseStatus,
 			Time:     time.Now().UTC().Format(time.RFC3339),
 		})
