@@ -1,1 +1,27 @@
-.hintrc
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Node / Expo
+node_modules/
+.expo/
+dist/
+web-build/
+*.tsbuildinfo
+
+# Android build output
+android/.gradle/
+android/app/build/
+*.apk
+*.aab
+
+# Go
+services/api/bin/
+services/api/vendor/
+
+# Local databases and tooling
+*.db
+*.db-shm
+*.db-wal
+.DS_Store
