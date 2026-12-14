@@ -13,9 +13,14 @@ import (
 	"github.com/2KAY-kat/fitness-tracker/services/api/internal/config"
 	"github.com/2KAY-kat/fitness-tracker/services/api/internal/database"
 	"github.com/2KAY-kat/fitness-tracker/services/api/internal/httpapi"
+	"github.com/joho/godotenv"
 )
 
 func main() {
+	if err := godotenv.Load(); err != nil {
+		log.Println("No .env file found; using environment variables")
+	}
+
 	cfg := config.Load()
 	if len(cfg.AuthTokenSecret) < 32 {
 		log.Printf("AUTH_TOKEN_SECRET is missing or shorter than 32 characters; authentication routes will be unavailable")
