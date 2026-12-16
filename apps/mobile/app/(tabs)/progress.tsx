@@ -5,7 +5,11 @@ import { colors, radius, spacing } from "@/theme/tokens";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { apiRequest, type WeightEntry, type WeightList } from "@/api/client";
 
-export default function ProgressScreen() {\n  const { profile } = useAuth();\n  const unit = profile?.preferred_unit ?? "kg";\n  const factor = unit === "lb" ? 2.2046226218 : 1;\n  const displayWeight = (kg: number) => (kg * factor).toFixed(1);
+export default function ProgressScreen() {
+  const { profile } = useAuth();
+  const unit = profile?.preferred_unit ?? "kg";
+  const factor = unit === "lb" ? 2.2046226218 : 1;
+  const displayWeight = (kg: number) => (kg * factor).toFixed(1);
   const [entries, setEntries] = useState<WeightEntry[]>([]);
   const [weight, setWeight] = useState("");
   const [notes, setNotes] = useState("");
