@@ -35,20 +35,14 @@ openssl rand -base64 48
 
 Keep the secret private. Do not commit `.env`.
 
-Install Go dependencies and run migrations from the repository root:
+Load the environment before running migrations, then install dependencies and migrate:
 
 ```bash
 cd /mnt/projects/2KAY/fitness-tracker/services/api
+set -a && source .env && set +a
 go mod tidy
 migrate -path migrations -database "$DATABASE_URL" up
-```
-
-If your shell has not loaded the API environment, run:
-
-```bash
-set -a
-source .env
-set +a
+go test ./...
 go run ./cmd/api
 ```
 
