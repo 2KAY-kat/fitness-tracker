@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert, ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors, radius, spacing } from "@/theme/tokens";
+import { useAuth } from "@/features/auth/AuthProvider";
 import { apiRequest, type WeightEntry, type WeightList } from "@/api/client";
 
 export default function ProgressScreen() {
@@ -23,9 +24,10 @@ export default function ProgressScreen() {
   useEffect(() => { void load(); }, [load]);
 
   async function save() {
-    const value = Number(weight.replace(",", "."));
-    if (!Number.isFinite(value) || value <= 0 || value > 500) {
-      Alert.alert("Check your measurement", "Enter a weight greater than 0 and no more than 500 kg.");
+    const entered = Number(weight.replace(",", "."));
+    const value = entered / factor;
+    if (!Number.isFinite(entered) || entered <= 0 || value > 500) {
+      Alert.alert("Check your measurement", "Enter a valid weight greater than 0 and no more than 500 kg equivalent.");
       return;
     }
     setSaving(true);
@@ -53,25 +55,25 @@ export default function ProgressScreen() {
         </View>
         <View style={styles.formCard}>
           <Text style={styles.sectionTitle}>Log a measurement</Text>
-          <Text style={styles.label}>WEIGHT (KG)</Text>
+          <Text style={styles.label}>WEIGHT ({unit.toUpperCase()})</Text>
           <TextInput value={weight} onChangeText={setWeight} placeholder="e.g. 72.5" placeholderTextColor={colors.textSubtle} keyboardType="decimal-pad" style={styles.input} />
           <Text style={styles.label}>NOTES (OPTIONAL)</Text>
           <TextInput value={notes} onChangeText={setNotes} placeholder="How are you feeling?" placeholderTextColor={colors.textSubtle} maxLength={500} style={styles.input} />
           <TouchableOpacity onPress={save} disabled={saving} style={[styles.button, saving && { opacity: 0.6 }]}>
             {saving ? <ActivityIndicator color={colors.white} /> : <Text style={styles.buttonText}>Save measurement</Text>}
           </TouchableOpacity>
-          <Text style={styles.hint}>Your preferred display unit can be changed in Profile. The API stores weight in kg.</Text>
+          <Text style={styles.hint}>Displayed in {unit}. Measurements are stored in kg on your account.</Text>
         </View>
         <View style={styles.historyHeader}>
           <Text style={styles.sectionTitle}>Weight history</Text>
           <TouchableOpacity onPress={() => { setLoading(true); void load(); }}><Text style={styles.refresh}>REFRESH</Text></TouchableOpacity>
         </View>
-        {latest && <View style={styles.latestCard}><Text style={styles.latestLabel}>LATEST MEASUREMENT</Text><Text style={styles.latestValue}>{latest.weight_kg.toFixed(1)} kg</Text><Text style={styles.hint}>{new Date(latest.measured_at).toLocaleString()}</Text></View>}
+        {latest && <View style={styles.latestCard}><Text style={styles.latestLabel}>LATEST MEASUREMENT</Text><Text style={styles.latestValue}>{displayWeight(latest.weight_kg)} {unit}</Text><Text style={styles.hint}>{new Date(latest.measured_at).toLocaleString()}</Text></View>}
         {loading ? <ActivityIndicator color={colors.primary} /> : entries.length === 0 ? (
           <View style={styles.emptyCard}><Text style={styles.emptyTitle}>Your story starts here</Text><Text style={styles.hint}>Your saved measurements will appear here.</Text></View>
         ) : entries.map((item) => (
           <View key={item.id} style={styles.entry}>
-            <View style={{ flex: 1 }}><Text style={styles.entryValue}>{item.weight_kg.toFixed(1)} kg</Text><Text style={styles.hint}>{new Date(item.measured_at).toLocaleString()}</Text>{item.notes ? <Text style={styles.note}>{item.notes}</Text> : null}</View>
+            <View style={{ flex: 1 }}><Text style={styles.entryValue}>{displayWeight(item.weight_kg)} {unit}</Text><Text style={styles.hint}>{new Date(item.measured_at).toLocaleString()}</Text>{item.notes ? <Text style={styles.note}>{item.notes}</Text> : null}</View>
             <TouchableOpacity onPress={() => Alert.alert("Delete measurement?", "This measurement will be removed from your history.", [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: async () => { try { await apiRequest<void>(`/api/v1/weight-entries/${item.id}`, { method: "DELETE" }); await load(); } catch (e) { Alert.alert("Delete failed", e instanceof Error ? e.message : "Try again."); } } }])}><Text style={styles.delete}>DELETE</Text></TouchableOpacity>
           </View>
         ))}
