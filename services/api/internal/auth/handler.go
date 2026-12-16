@@ -47,6 +47,7 @@ func (h *Handler) RegisterRoutes(r chiRouter) {
 type chiRouter interface {
 	Post(string, http.HandlerFunc)
 	Get(string, http.HandlerFunc)
+	Put(string, http.HandlerFunc)
 	Patch(string, http.HandlerFunc)
 	Delete(string, http.HandlerFunc)
 }
