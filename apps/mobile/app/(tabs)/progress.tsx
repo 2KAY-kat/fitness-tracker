@@ -1,40 +1,80 @@
-import { Ionicons } from "@expo/vector-icons";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { Alert, ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors, radius, spacing } from "@/theme/tokens";
-
-const weeks = [0.42, 0.58, 0.48, 0.72, 0.62, 0.82, 0.68];
+import { apiRequest, type WeightEntry, type WeightList } from "@/api/client";
 
 export default function ProgressScreen() {
+  const [entries, setEntries] = useState<WeightEntry[]>([]);
+  const [weight, setWeight] = useState("");
+  const [notes, setNotes] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const result = await apiRequest<WeightList>("/api/v1/weight-entries?limit=50&offset=0");
+      setEntries(result.items);
+    } catch (error) {
+      Alert.alert("Could not load weight history", error instanceof Error ? error.message : "Try again.");
+    } finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function save() {
+    const value = Number(weight.replace(",", "."));
+    if (!Number.isFinite(value) || value <= 0 || value > 500) {
+      Alert.alert("Check your measurement", "Enter a weight greater than 0 and no more than 500 kg.");
+      return;
+    }
+    setSaving(true);
+    try {
+      await apiRequest<WeightEntry>("/api/v1/weight-entries", {
+        method: "POST",
+        body: JSON.stringify({ weight_kg: value, notes: notes.trim() || null }),
+      });
+      setWeight("");
+      setNotes("");
+      await load();
+    } catch (error) {
+      Alert.alert("Could not save measurement", error instanceof Error ? error.message : "Try again.");
+    } finally { setSaving(false); }
+  }
+
+  const latest = entries[0];
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View>
           <Text style={styles.eyebrow}>THE BIG PICTURE</Text>
           <Text style={styles.title}>Your progress.</Text>
-          <Text style={styles.subtitle}>A clearer view of the habits you're building.</Text>
+          <Text style={styles.subtitle}>Measurements are saved to your WeightLess account.</Text>
         </View>
-        <View style={styles.emptyCard}>
-          <View style={styles.emptyIcon}><Ionicons name="scale-outline" size={24} color={colors.primary} /></View>
-          <Text style={styles.emptyTitle}>Your story starts here</Text>
-          <Text style={styles.emptyText}>Log your first weight entry to unlock trends, weekly changes and meaningful insights.</Text>
+        <View style={styles.formCard}>
+          <Text style={styles.sectionTitle}>Log a measurement</Text>
+          <Text style={styles.label}>WEIGHT (KG)</Text>
+          <TextInput value={weight} onChangeText={setWeight} placeholder="e.g. 72.5" placeholderTextColor={colors.textSubtle} keyboardType="decimal-pad" style={styles.input} />
+          <Text style={styles.label}>NOTES (OPTIONAL)</Text>
+          <TextInput value={notes} onChangeText={setNotes} placeholder="How are you feeling?" placeholderTextColor={colors.textSubtle} maxLength={500} style={styles.input} />
+          <TouchableOpacity onPress={save} disabled={saving} style={[styles.button, saving && { opacity: 0.6 }]}>
+            {saving ? <ActivityIndicator color={colors.white} /> : <Text style={styles.buttonText}>Save measurement</Text>}
+          </TouchableOpacity>
+          <Text style={styles.hint}>Your preferred display unit can be changed in Profile. The API stores weight in kg.</Text>
         </View>
-        <Text style={styles.sectionTitle}>Activity rhythm</Text>
-        <View style={styles.chartCard}>
-          <View style={styles.chartHeader}>
-            <Text style={styles.cardLabel}>Last 7 days</Text>
-            <Text style={styles.cardMeta}>ACTIVITY</Text>
+        <View style={styles.historyHeader}>
+          <Text style={styles.sectionTitle}>Weight history</Text>
+          <TouchableOpacity onPress={() => { setLoading(true); void load(); }}><Text style={styles.refresh}>REFRESH</Text></TouchableOpacity>
+        </View>
+        {latest && <View style={styles.latestCard}><Text style={styles.latestLabel}>LATEST MEASUREMENT</Text><Text style={styles.latestValue}>{latest.weight_kg.toFixed(1)} kg</Text><Text style={styles.hint}>{new Date(latest.measured_at).toLocaleString()}</Text></View>}
+        {loading ? <ActivityIndicator color={colors.primary} /> : entries.length === 0 ? (
+          <View style={styles.emptyCard}><Text style={styles.emptyTitle}>Your story starts here</Text><Text style={styles.hint}>Your saved measurements will appear here.</Text></View>
+        ) : entries.map((item) => (
+          <View key={item.id} style={styles.entry}>
+            <View style={{ flex: 1 }}><Text style={styles.entryValue}>{item.weight_kg.toFixed(1)} kg</Text><Text style={styles.hint}>{new Date(item.measured_at).toLocaleString()}</Text>{item.notes ? <Text style={styles.note}>{item.notes}</Text> : null}</View>
+            <TouchableOpacity onPress={() => Alert.alert("Delete measurement?", "This measurement will be removed from your history.", [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: async () => { try { await apiRequest<void>(`/api/v1/weight-entries/${item.id}`, { method: "DELETE" }); await load(); } catch (e) { Alert.alert("Delete failed", e instanceof Error ? e.message : "Try again."); } } }])}><Text style={styles.delete}>DELETE</Text></TouchableOpacity>
           </View>
-          <View style={styles.bars}>
-            {weeks.map((height, index) => (
-              <View key={index} style={styles.barColumn}>
-                <View style={[styles.bar, { height: 92 * height }]} />
-                <Text style={styles.day}>{["M", "T", "W", "T", "F", "S", "S"][index]}</Text>
-              </View>
-            ))}
-          </View>
-          <Text style={styles.chartHint}>Activity history will appear here after your first session.</Text>
-        </View>
+        ))}
       </ScrollView>
     </SafeAreaView>
   );
@@ -42,22 +82,26 @@ export default function ProgressScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.xl, gap: 20 },
+  content: { padding: spacing.xl, paddingBottom: 40, gap: 17 },
   eyebrow: { color: colors.textSubtle, fontSize: 10, fontWeight: "700", letterSpacing: 1.6 },
   title: { color: colors.text, fontSize: 27, fontWeight: "700", marginTop: 5 },
   subtitle: { color: colors.textMuted, fontSize: 12, marginTop: 7 },
-  emptyCard: { alignItems: "center", backgroundColor: colors.surfaceRaised, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 24 },
-  emptyIcon: { width: 54, height: 54, borderRadius: 18, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center", marginBottom: 14 },
-  emptyTitle: { color: colors.text, fontSize: 17, fontWeight: "700" },
-  emptyText: { color: colors.textMuted, fontSize: 12, lineHeight: 18, textAlign: "center", marginTop: 8 },
+  formCard: { backgroundColor: colors.surfaceRaised, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 18, gap: 11 },
   sectionTitle: { color: colors.text, fontSize: 16, fontWeight: "700" },
-  chartCard: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 18 },
-  chartHeader: { flexDirection: "row", justifyContent: "space-between" },
-  cardLabel: { color: colors.text, fontSize: 13, fontWeight: "700" },
-  cardMeta: { color: colors.textSubtle, fontSize: 9, fontWeight: "700", letterSpacing: 1 },
-  bars: { height: 125, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", paddingHorizontal: 6, marginTop: 16 },
-  barColumn: { alignItems: "center", justifyContent: "flex-end", gap: 8, height: "100%" },
-  bar: { width: 22, borderRadius: 8, backgroundColor: colors.primary },
-  day: { color: colors.textSubtle, fontSize: 9 },
-  chartHint: { color: colors.textSubtle, fontSize: 10, marginTop: 14 },
+  label: { color: colors.textSubtle, fontSize: 9, fontWeight: "800", letterSpacing: 1.2, marginTop: 5 },
+  input: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 13, paddingVertical: 12, color: colors.text, fontSize: 13 },
+  button: { backgroundColor: colors.primaryStrong, borderRadius: radius.pill, minHeight: 47, justifyContent: "center", alignItems: "center", marginTop: 5 },
+  buttonText: { color: colors.white, fontSize: 12, fontWeight: "700" },
+  hint: { color: colors.textSubtle, fontSize: 10, lineHeight: 15, marginTop: 4 },
+  historyHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  refresh: { color: colors.primary, fontSize: 9, fontWeight: "800", letterSpacing: 1 },
+  latestCard: { backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: 17 },
+  latestLabel: { color: colors.textMuted, fontSize: 9, fontWeight: "800", letterSpacing: 1.2 },
+  latestValue: { color: colors.text, fontSize: 30, fontWeight: "800", marginTop: 6 },
+  emptyCard: { alignItems: "center", backgroundColor: colors.surface, borderRadius: radius.md, padding: 24, borderWidth: 1, borderColor: colors.border },
+  emptyTitle: { color: colors.text, fontSize: 15, fontWeight: "700" },
+  entry: { flexDirection: "row", alignItems: "center", backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 14 },
+  entryValue: { color: colors.text, fontSize: 16, fontWeight: "700" },
+  note: { color: colors.textMuted, fontSize: 11, marginTop: 5 },
+  delete: { color: colors.danger, fontSize: 9, fontWeight: "800", letterSpacing: 0.8, padding: 8 },
 });
