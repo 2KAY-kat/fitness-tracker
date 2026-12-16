@@ -17,6 +17,9 @@ import (
 
 func main() {
 	cfg := config.Load()
+	if len(cfg.AuthTokenSecret) < 32 {
+		log.Printf("AUTH_TOKEN_SECRET is missing or shorter than 32 characters; authentication routes will be unavailable")
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -28,12 +31,8 @@ func main() {
 		defer db.Close()
 	}
 
-	handler := httpapi.NewRouter(db)
-	server := &http.Server{
-		Addr:              cfg.Address,
-		Handler:           handler,
-		ReadHeaderTimeout: 5 * time.Second,
-	}
+	handler := httpapi.NewRouter(db, cfg.AuthTokenSecret)
+	server := &http.Server{Addr: cfg.Address, Handler: handler, ReadHeaderTimeout: 5 * time.Second}
 
 	go func() {
 		log.Printf("WeightLess API listening on %s", cfg.Address)
