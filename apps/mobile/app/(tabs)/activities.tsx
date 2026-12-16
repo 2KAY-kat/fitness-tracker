@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
 import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -117,7 +118,7 @@ export default function ActivitiesScreen() {
           </Text>
         </View>
 
-        <TouchableOpacity style={styles.startButton} onPress={() => Alert.alert("Tracking setup", "The activity screen is ready for the next milestone: live GPS session capture and local SQLite persistence.")}>
+        <TouchableOpacity style={styles.startButton} onPress={() => router.push({ pathname: "/activity/[type]", params: { type: selected } })}>
           <Ionicons name="play" size={17} color={colors.white} />
           <Text style={styles.startText}>Start {activityTypes.find((item) => item.id === selected)?.label}</Text>
         </TouchableOpacity>
