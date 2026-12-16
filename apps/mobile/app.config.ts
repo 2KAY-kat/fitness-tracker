@@ -5,6 +5,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 
   return {
     ...config,
+    name: config.name ?? "WeightLess",
+    slug: config.slug ?? "weightless",
     android: {
       ...config.android,
       ...(googleMapsApiKey
@@ -18,6 +20,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     plugins: [
       ...(config.plugins ?? []),
+      "expo-font",
       [
         "expo-location",
         {
