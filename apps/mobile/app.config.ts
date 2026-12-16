@@ -1,18 +1,20 @@
 import type { ExpoConfig, ConfigContext } from "expo/config";
 
 export default ({ config }: ConfigContext): ExpoConfig => {
-  const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY;
+  const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY?.trim();
 
   return {
     ...config,
     android: {
       ...config.android,
-      config: {
-        ...config.android?.config,
-        ...(googleMapsApiKey
-          ? { googleMaps: { apiKey: googleMapsApiKey } }
-          : {}),
-      },
+      ...(googleMapsApiKey
+        ? {
+            config: {
+              ...config.android?.config,
+              googleMaps: { apiKey: googleMapsApiKey },
+            },
+          }
+        : {}),
     },
     plugins: [
       ...(config.plugins ?? []),
@@ -23,9 +25,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
             "Allow WeightLess to use your location while you track an activity.",
         },
       ],
-      ...(googleMapsApiKey
-        ? [["react-native-maps", { androidGoogleMapsApiKey: googleMapsApiKey }]]
-        : ["react-native-maps"]),
+      "react-native-maps",
     ],
   };
 };
