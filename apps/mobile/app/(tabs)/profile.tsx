@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Alert } from "react-native";
+import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import {
   FlatList,
@@ -95,7 +96,7 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         ))}
         <Text style={styles.footnote}>District options are sourced from malawi-districts. Precise GPS access remains opt-in.</Text>
-        <TouchableOpacity style={styles.signOutButton} onPress={() => Alert.alert("Sign out?", "Your synced account data will remain on your account.", [{ text: "Cancel", style: "cancel" }, { text: "Sign out", style: "destructive", onPress: async () => { try { await logout(); } catch { Alert.alert("Sign out failed", "Please try again."); } } }])}>
+        <TouchableOpacity style={styles.signOutButton} onPress={() => Alert.alert("Sign out?", "Your synced account data will remain on your account.", [{ text: "Cancel", style: "cancel" }, { text: "Sign out", style: "destructive", onPress: async () => { try { await logout(); router.replace("/auth"); } catch { Alert.alert("Sign out failed", "Please try again."); } } }])}>
           <Text style={styles.signOutText}>Sign out</Text>
         </TouchableOpacity>
       </ScrollView>
