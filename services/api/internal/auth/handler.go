@@ -91,7 +91,8 @@ func (h *Handler) issue(w http.ResponseWriter,ctx context.Context,a account) {
 func (h *Handler) refresh(w http.ResponseWriter,r *http.Request) {
 	var in refreshInput
 	if !decode(w,r,&in) { return }
-	if in.RefreshToken=="" || !h.ready(w) { fail(w,401,"invalid refresh token"); return }
+	if in.RefreshToken=="" { fail(w,401,"invalid refresh token"); return }
+	if !h.ready(w) { return }
 	newToken,newHash,err:=newRefreshToken()
 	if err!=nil { fail(w,500,"could not refresh session"); return }
 	tx,err:=h.db.Begin(r.Context())
