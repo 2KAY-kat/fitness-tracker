@@ -35,7 +35,7 @@ export const radius = {
 
 export const activityTypes = [
   { id: "walking", label: "Walking", icon: "walk" },
-  { id: "running", label: "Running", icon: "run" },
+  { id: "running", label: "Running", icon: "speedometer" },
   { id: "cycling", label: "Cycling", icon: "bicycle" },
   { id: "hiking", label: "Hiking", icon: "trail-sign" },
   { id: "gym", label: "Gym", icon: "barbell" },
