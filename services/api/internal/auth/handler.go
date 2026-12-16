@@ -42,6 +42,7 @@ func (h *Handler) RegisterRoutes(r chiRouter) {
 	r.Post("/api/v1/auth/refresh",h.refresh)
 	r.Post("/api/v1/auth/logout",h.logout)
 	r.Get("/api/v1/me",h.protect(h.me))
+	h.registerDataRoutes(r)
 }
 type chiRouter interface { Post(string,http.HandlerFunc); Get(string,http.HandlerFunc) }
 
