@@ -6,7 +6,7 @@ import { colors } from "@/theme/tokens";
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <StatusBar style="light" backgroundColor={colors.background} />
+      <StatusBar style="light" />
       <Stack
         screenOptions={{
           headerShown: false,
