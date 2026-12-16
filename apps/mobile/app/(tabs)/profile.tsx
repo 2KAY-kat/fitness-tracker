@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Alert } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import {
   FlatList,
@@ -13,12 +14,26 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors, radius, spacing } from "@/theme/tokens";
 import { malawiDistricts, searchDistricts } from "@/features/location/districts";
+import { useAuth } from "@/features/auth/AuthProvider";
 
 export default function ProfileScreen() {
   const [district, setDistrict] = useState("Blantyre City");
   const [districtPickerVisible, setDistrictPickerVisible] = useState(false);
   const [query, setQuery] = useState("");
   const selectedDistrict = malawiDistricts.find((item) => item.name === district);
+  useEffect(() => { if (profile) { setDisplayName(profile.display_name); setHeight(profile.height_cm == null ? "" : String(profile.height_cm)); setUnit(profile.preferred_unit); } }, [profile]);
+
+  async function saveProfile() {
+    const parsedHeight = height.trim() ? Number(height.replace(",", ".")) : null;
+    if (parsedHeight !== null && (!Number.isFinite(parsedHeight) || parsedHeight < 50 || parsedHeight > 250)) {
+      Alert.alert("Check height", "Height must be between 50 and 250 cm.");
+      return;
+    }
+    setSaving(true);
+    try { await updateProfile({ display_name: displayName.trim(), height_cm: parsedHeight, preferred_unit: unit }); Alert.alert("Profile saved", "Your account profile has been updated."); }
+    catch (error) { Alert.alert("Could not save profile", error instanceof Error ? error.message : "Try again."); }
+    finally { setSaving(false); }
+  }
   const filteredDistricts = useMemo(() => searchDistricts(query), [query]);
 
   function chooseDistrict(name: string) {
@@ -36,13 +51,25 @@ export default function ProfileScreen() {
         </View>
         <View style={styles.profileCard}>
           <View style={styles.avatar}><Text style={styles.avatarText}>K</Text></View>
-          <Text style={styles.name}>Your profile</Text>
-          <Text style={styles.caption}>A healthier, happier you.</Text>
+          <Text style={styles.name}>{profile?.display_name || "Your profile"}</Text>
+          <Text style={styles.caption}>{account?.email || account?.phone || "A healthier, happier you."}</Text>
           <View style={styles.stats}>
             <View><Text style={styles.statValue}>—</Text><Text style={styles.statLabel}>Days active</Text></View>
             <View><Text style={styles.statValue}>—</Text><Text style={styles.statLabel}>Activities</Text></View>
             <View><Text style={styles.statValue}>—</Text><Text style={styles.statLabel}>Goal progress</Text></View>
           </View>
+        </View>
+        <Text style={styles.sectionTitle}>Account details</Text>
+        <View style={styles.accountCard}>
+          <Text style={styles.fieldLabel}>DISPLAY NAME</Text>
+          <TextInput value={displayName} onChangeText={setDisplayName} placeholder="Your name" placeholderTextColor={colors.textSubtle} maxLength={80} style={styles.accountInput} />
+          <Text style={styles.fieldLabel}>HEIGHT (CM)</Text>
+          <TextInput value={height} onChangeText={setHeight} placeholder="e.g. 175" placeholderTextColor={colors.textSubtle} keyboardType="decimal-pad" style={styles.accountInput} />
+          <Text style={styles.fieldLabel}>WEIGHT DISPLAY UNIT</Text>
+          <View style={styles.unitRow}>
+            {(["kg", "lb"] as const).map((value) => <TouchableOpacity key={value} onPress={() => setUnit(value)} style={[styles.unitButton, unit === value && styles.unitButtonActive]}><Text style={[styles.unitText, unit === value && styles.unitTextActive]}>{value.toUpperCase()}</Text></TouchableOpacity>)}
+          </View>
+          <TouchableOpacity onPress={saveProfile} disabled={saving} style={[styles.saveButton, saving && { opacity: 0.6 }]}><Text style={styles.saveButtonText}>{saving ? "Saving…" : "Save profile"}</Text></TouchableOpacity>
         </View>
         <Text style={styles.sectionTitle}>Location</Text>
         <TouchableOpacity style={styles.locationCard} onPress={() => setDistrictPickerVisible(true)}>
@@ -68,6 +95,9 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         ))}
         <Text style={styles.footnote}>District options are sourced from malawi-districts. Precise GPS access remains opt-in.</Text>
+        <TouchableOpacity style={styles.signOutButton} onPress={() => Alert.alert("Sign out?", "Your synced account data will remain on your account.", [{ text: "Cancel", style: "cancel" }, { text: "Sign out", style: "destructive", onPress: async () => { try { await logout(); } catch { Alert.alert("Sign out failed", "Please try again."); } } }])}>
+          <Text style={styles.signOutText}>Sign out</Text>
+        </TouchableOpacity>
       </ScrollView>
 
       <Modal
@@ -139,6 +169,18 @@ const styles = StyleSheet.create({
   statValue: { color: colors.text, textAlign: "center", fontSize: 18, fontWeight: "700" },
   statLabel: { color: colors.textSubtle, fontSize: 9, marginTop: 4 },
   sectionTitle: { color: colors.text, fontSize: 15, fontWeight: "700", marginTop: 5 },
+  accountCard: { padding: 15, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 9 },
+  fieldLabel: { color: colors.textSubtle, fontSize: 9, fontWeight: "800", letterSpacing: 1.1, marginTop: 5 },
+  accountInput: { backgroundColor: colors.surfaceRaised, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 11, color: colors.text, fontSize: 12 },
+  unitRow: { flexDirection: "row", gap: 9 },
+  unitButton: { flex: 1, borderRadius: radius.md, padding: 12, alignItems: "center", borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceRaised },
+  unitButtonActive: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  unitText: { color: colors.textMuted, fontSize: 11, fontWeight: "700" },
+  unitTextActive: { color: colors.primary },
+  saveButton: { backgroundColor: colors.primaryStrong, borderRadius: radius.pill, alignItems: "center", paddingVertical: 13, marginTop: 6 },
+  saveButtonText: { color: colors.white, fontSize: 12, fontWeight: "700" },
+  signOutButton: { borderWidth: 1, borderColor: colors.danger, borderRadius: radius.pill, padding: 14, alignItems: "center", marginTop: 5 },
+  signOutText: { color: colors.danger, fontSize: 12, fontWeight: "800" },
   locationCard: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   locationIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
   rowTitle: { color: colors.text, fontSize: 12, fontWeight: "600", flex: 1 },
