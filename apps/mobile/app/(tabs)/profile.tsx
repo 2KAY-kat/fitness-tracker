@@ -1,13 +1,31 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import {
+  FlatList,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors, radius, spacing } from "@/theme/tokens";
-import { malawiDistricts } from "@/features/location/districts";
+import { malawiDistricts, searchDistricts } from "@/features/location/districts";
 
 export default function ProfileScreen() {
   const [district, setDistrict] = useState("Blantyre City");
+  const [districtPickerVisible, setDistrictPickerVisible] = useState(false);
+  const [query, setQuery] = useState("");
   const selectedDistrict = malawiDistricts.find((item) => item.name === district);
+  const filteredDistricts = useMemo(() => searchDistricts(query), [query]);
+
+  function chooseDistrict(name: string) {
+    setDistrict(name);
+    setDistrictPickerVisible(false);
+    setQuery("");
+  }
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -27,14 +45,14 @@ export default function ProfileScreen() {
           </View>
         </View>
         <Text style={styles.sectionTitle}>Location</Text>
-        <View style={styles.locationCard}>
+        <TouchableOpacity style={styles.locationCard} onPress={() => setDistrictPickerVisible(true)}>
           <View style={styles.locationIcon}><Ionicons name="location-outline" size={20} color={colors.primary} /></View>
           <View style={{ flex: 1 }}>
             <Text style={styles.rowTitle}>{district}</Text>
             <Text style={styles.rowSubtitle}>{selectedDistrict?.region ?? "Malawi"} region</Text>
           </View>
-          <Text style={styles.change}>EDIT</Text>
-        </View>
+          <Text style={styles.change}>CHANGE</Text>
+        </TouchableOpacity>
         <Text style={styles.sectionTitle}>Preferences</Text>
         {[
           ["moon-outline", "Appearance", "Dark"],
@@ -51,6 +69,57 @@ export default function ProfileScreen() {
         ))}
         <Text style={styles.footnote}>District options are sourced from malawi-districts. Precise GPS access remains opt-in.</Text>
       </ScrollView>
+
+      <Modal
+        visible={districtPickerVisible}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setDistrictPickerVisible(false)}
+      >
+        <SafeAreaView style={styles.modalSafe}>
+          <View style={styles.modalHeader}>
+            <View>
+              <Text style={styles.eyebrow}>MALAWI</Text>
+              <Text style={styles.modalTitle}>Choose your district</Text>
+            </View>
+            <TouchableOpacity style={styles.closeButton} onPress={() => setDistrictPickerVisible(false)}>
+              <Ionicons name="close" size={21} color={colors.text} />
+            </TouchableOpacity>
+          </View>
+          <View style={styles.searchBox}>
+            <Ionicons name="search" size={18} color={colors.textSubtle} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search district or region"
+              placeholderTextColor={colors.textSubtle}
+              style={styles.searchInput}
+              autoCorrect={false}
+            />
+          </View>
+          <FlatList
+            data={filteredDistricts}
+            keyExtractor={(item) => item.name}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.districtList}
+            renderItem={({ item }) => (
+              <TouchableOpacity style={styles.districtRow} onPress={() => chooseDistrict(item.name)}>
+                <View style={styles.districtIcon}>
+                  <Ionicons name={item.type === "City" ? "business-outline" : "map-outline"} size={17} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.rowTitle}>{item.name}</Text>
+                  <Text style={styles.rowSubtitle}>{item.region} Region · {item.class}</Text>
+                </View>
+                {district === item.name
+                  ? <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
+                  : <Ionicons name="chevron-forward" size={16} color={colors.textSubtle} />}
+              </TouchableOpacity>
+            )}
+            ListEmptyComponent={<Text style={styles.emptySearch}>No matching districts.</Text>}
+          />
+        </SafeAreaView>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -78,4 +147,14 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 15, borderBottomWidth: 1, borderBottomColor: colors.border },
   rowValue: { color: colors.textSubtle, fontSize: 10 },
   footnote: { color: colors.textSubtle, fontSize: 10, lineHeight: 16, marginTop: 4 },
+  modalSafe: { flex: 1, backgroundColor: colors.background, padding: spacing.xl },
+  modalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 20 },
+  modalTitle: { color: colors.text, fontSize: 21, fontWeight: "700", marginTop: 5 },
+  closeButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.surfaceRaised, alignItems: "center", justifyContent: "center" },
+  searchBox: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, height: 48, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, marginBottom: 14 },
+  searchInput: { flex: 1, color: colors.text, fontSize: 13 },
+  districtList: { paddingBottom: 30 },
+  districtRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: colors.border },
+  districtIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
+  emptySearch: { color: colors.textMuted, textAlign: "center", padding: 24, fontSize: 12 },
 });
