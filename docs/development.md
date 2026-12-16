@@ -62,7 +62,7 @@ The first auth implementation supports registering and logging in with either an
 - `POST /api/v1/auth/logout`
 - `GET /api/v1/me` (Bearer access token)
 
-See [authentication.md](authentication.md) for request shapes and security limitations.
+See [authentication.md](authentication.md) for request shapes and security limitations.\n\n## Profile and weight tracking\n\nAuthenticated profile and weight-entry endpoints are available under `/api/v1`. See [profile-and-weight.md](profile-and-weight.md) for request formats, validation rules, pagination, and ownership behavior.
 
 ## Android client
 
