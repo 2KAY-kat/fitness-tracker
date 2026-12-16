@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert } from "react-native";\nimport { router } from "expo-router";
+import { Alert } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import {
@@ -17,7 +17,12 @@ import { colors, radius, spacing } from "@/theme/tokens";
 import { malawiDistricts, searchDistricts } from "@/features/location/districts";
 import { useAuth } from "@/features/auth/AuthProvider";
 
-export default function ProfileScreen() {\n  const { account, profile, updateProfile, logout } = useAuth();\n  const [displayName, setDisplayName] = useState("");\n  const [height, setHeight] = useState("");\n  const [unit, setUnit] = useState<"kg" | "lb">("kg");\n  const [saving, setSaving] = useState(false);
+export default function ProfileScreen() {
+  const { account, profile, updateProfile, logout } = useAuth();
+  const [displayName, setDisplayName] = useState("");
+  const [height, setHeight] = useState("");
+  const [unit, setUnit] = useState<"kg" | "lb">("kg");
+  const [saving, setSaving] = useState(false);
   const [district, setDistrict] = useState("Blantyre City");
   const [districtPickerVisible, setDistrictPickerVisible] = useState(false);
   const [query, setQuery] = useState("");
