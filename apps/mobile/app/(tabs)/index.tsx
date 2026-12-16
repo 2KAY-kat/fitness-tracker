@@ -3,6 +3,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors, radius, spacing } from "@/theme/tokens";
+import { useEffect, useState } from "react";
+import { apiRequest, type WeightList } from "@/api/client";
+import { useAuth } from "@/features/auth/AuthProvider";
 
 function Metric({ icon, label, value, accent }: { icon: keyof typeof Ionicons.glyphMap; label: string; value: string; accent: string }) {
   return (
@@ -17,6 +20,11 @@ function Metric({ icon, label, value, accent }: { icon: keyof typeof Ionicons.gl
 }
 
 export default function HomeScreen() {
+  const { profile } = useAuth();
+  const [latestWeight, setLatestWeight] = useState<number | null>(null);
+  useEffect(() => { let active = true; apiRequest<WeightList>("/api/v1/weight-entries?limit=1&offset=0").then((result) => { if (active) setLatestWeight(result.items[0]?.weight_kg ?? null); }).catch(() => { if (active) setLatestWeight(null); }); return () => { active = false; }; }, []);
+  const unit = profile?.preferred_unit ?? "kg";
+  const shownWeight = latestWeight === null ? "—" : (latestWeight * (unit === "lb" ? 2.2046226218 : 1)).toFixed(1);
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -36,10 +44,10 @@ export default function HomeScreen() {
             <View style={styles.period}><Text style={styles.periodText}>THIS WEEK</Text></View>
           </View>
           <View style={styles.weightRow}>
-            <Text style={styles.weight}>—<Text style={styles.unit}> kg</Text></Text>
+            <Text style={styles.weight}>{shownWeight}<Text style={styles.unit}> {unit}</Text></Text>
             <View style={styles.trendPill}>
               <Ionicons name="remove" size={14} color={colors.textMuted} />
-              <Text style={styles.trendText}>Add your first entry</Text>
+              <Text style={styles.trendText}>{latestWeight === null ? "Add your first entry" : "Latest saved measurement"}</Text>
             </View>
           </View>
           <Text style={styles.cardHint}>Your progress starts with one honest measurement.</Text>
