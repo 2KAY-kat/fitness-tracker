@@ -39,6 +39,10 @@ func parseAccessToken(secret []byte, token string, now time.Time) (string, error
 	_, _ = mac.Write([]byte(unsigned))
 	signature, err := base64.RawURLEncoding.DecodeString(parts[2])
 	if err!=nil || !hmac.Equal(signature,mac.Sum(nil)) { return "", errors.New("invalid access token") }
+	headerJSON, headerErr := base64.RawURLEncoding.DecodeString(parts[0])
+	if headerErr != nil { return "", errors.New("invalid access token") }
+	var header struct { Algorithm string `json:"alg"`; Type string `json:"typ"` }
+	if json.Unmarshal(headerJSON, &header) != nil || header.Algorithm != "HS256" || header.Type != "JWT" { return "", errors.New("invalid access token") }
 	payload, err := base64.RawURLEncoding.DecodeString(parts[1])
 	if err!=nil { return "", errors.New("invalid access token") }
 	var claims accessClaims
