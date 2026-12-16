@@ -1,13 +1,13 @@
 package auth
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
@@ -296,4 +296,3 @@ func chiURLParam(r *http.Request, key string) string {
 	return chi.URLParam(r, key)
 }
 
-var _ = json.Valid
